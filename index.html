@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="theme-color" content="#ffffff">
+<meta name="description" content="SICE website design preview. Scroll through the proposed layout and drag the laptop to rotate it.">
+<title>SICE · Website preview</title>
+<link rel="icon" href="data:,">
+<link rel="preload" href="laptop.webp" as="image">
+<style>
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:#fff;color:#172749;font:15px system-ui,sans-serif}
+#viewer{container-type:inline-size;max-width:1680px;margin:auto}
+#sheet{--w:1366;--h:2358;--bar:80;--paper:url('desktop.webp');--px:calc(100cqw / var(--w));width:100%;position:relative;aspect-ratio:var(--w)/var(--h);background:var(--paper) top/100% 100% no-repeat}
+#strip{position:sticky;top:0;height:calc(var(--bar)*var(--px));z-index:4;background:#fff var(--paper) top/100% auto no-repeat}
+button,a{font:inherit;color:inherit;cursor:pointer;border:0;background:none;text-decoration:none;padding:0;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid #2254ed;outline-offset:3px}
+.target{position:absolute;border-radius:8px}
+.target[aria-current]::before{content:"";position:absolute;bottom:13%;left:37%;width:26%;height:3px;background:#2254ed;border-radius:6px}
+#drawer{position:absolute;top:100%;left:0;width:100%;padding:10px 6% 18px;background:white;border-top:1px solid #dae1f3;box-shadow:0 15px 24px #1323461a}
+#drawer button{display:block;padding:12px;width:100%;text-align:left;font-weight:600}
+#turntable{position:absolute;aspect-ratio:6/5;cursor:grab;touch-action:pan-y pinch-zoom;user-select:none;outline-offset:-6px;border-radius:20px}
+#turntable:active{cursor:grabbing}
+#turntable img{width:100%;height:100%;display:block;pointer-events:none}
+#turntable.frames{background-image:url('rotation.webp');background-size:600% 600%;background-repeat:no-repeat}
+#turntable.frames img{visibility:hidden}
+#tools{position:absolute;display:flex;align-items:center;transform:translate(-50%,-50%);gap:6px;color:#475d81;white-space:nowrap;font-size:clamp(12px,1vw,16px);font-weight:500}
+#tools button{display:flex;align-items:center;justify-content:center;gap:6px;min-width:34px;min-height:34px;border-radius:10px}
+#tools button:hover{color:#2459ed;background:#ffffff92}
+#tools i{display:block;width:1px;height:14px;background:#b3c1dc}
+#motion{position:relative}
+#motion:before{content:"";border-left:9px solid;border-top:6px solid transparent;border-bottom:6px solid transparent}
+#motion[aria-pressed=true]:before{width:4px;height:11px;border:0;border-inline:3px solid}
+#notice{position:fixed;z-index:5;bottom:5%;left:50%;transform:translateX(-50%);width:max-content;max-width:90%;font-size:14px;line-height:1.5;border-radius:14px;background:#122044;color:white;padding:13px 19px;text-align:center;box-shadow:0 10px 30px #10254826;pointer-events:none}
+#notice:empty{display:none}
+@media (max-width:1100px){#sheet{--w:940;--h:2160;--bar:69;--paper:url('tablet.webp')}}
+@media (max-width:740px){#viewer{max-width:540px}#sheet{--w:390;--h:3685;--bar:65;--paper:url('mobile.webp')}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div id="viewer">
+  <main id="sheet" aria-label="Swarna Institute of Computer Education. Visual website preview.">
+    <div id="strip" role="navigation" aria-label="Preview navigation">
+      <div id="drawer" hidden></div>
+    </div>
+    <div id="turntable" role="slider" aria-label="Rotate the laptop with left and right arrows or drag horizontally" aria-valuemin="0" aria-valuemax="350" aria-valuenow="0" tabindex="0">
+      <img src="laptop.webp" alt="SICE laptop with a cap, folder and code symbol" draggable="false">
+    </div>
+    <div id="tools">
+      <button id="homeAngle" aria-label="Reset laptop rotation">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M7 4 3 8l5 2M4 8c8-3 18 0 18 5 0 6-18 6-20 0"/></svg>
+        <span>Drag to rotate</span>
+      </button>
+      <i></i>
+      <button id="motion" aria-label="Play rotation" aria-pressed="false" title="Play rotation"></button>
+    </div>
+  </main>
+  <div id="notice" role="status"></div>
+</div>
+<script>
+(() => {
+  const get = name => document.getElementById(name);
+  const sheet=get('sheet'), strip=get('strip'), drawer=get('drawer'), spin=get('turntable'), tools=get('tools'), play=get('motion'), initial=get('homeAngle');
+  const frames=new Image();
+  frames.src='rotation.webp';
+  let angle=0, timer, touch, messageTimer;
+  function setAngle(value){
+    angle=((Math.round(value)%36)+36)%36;
+    spin.classList.toggle('frames', angle>0 && frames.naturalWidth>0);
+    spin.style.backgroundPosition=(angle%6*20)+'% '+(Math.floor(angle/6)*20)+'%';
+    spin.setAttribute('aria-valuenow',angle*10);
+    initial.lastElementChild.textContent=angle===0?'Drag to rotate':'Reset view';
+  }
+  frames.onload=()=>setAngle(angle);
+  function stop(){
+    clearInterval(timer);timer=undefined;
+    play.setAttribute('aria-pressed','false');
+    play.setAttribute('aria-label',play.title='Play rotation');
+  }
+  function reset(){stop();setAngle(0)}
+  play.onclick=()=>{
+    if(timer)return stop();
+    play.setAttribute('aria-pressed','true');
+    play.setAttribute('aria-label',play.title='Pause rotation');
+    setAngle(angle+1);
+    timer=setInterval(()=>{setAngle(angle+1);if(!angle)stop()},145);
+  };
+  initial.onclick=reset;
+  spin.onpointerdown=e=>{
+    if(e.button!==0||!e.isPrimary)return;
+    stop();touch={x:e.clientX,start:angle,id:e.pointerId};
+    spin.setPointerCapture(e.pointerId);
+  };
+  spin.onpointermove=e=>{
+    if(touch && touch.id===e.pointerId)setAngle(touch.start+36*(e.clientX-touch.x)/spin.clientWidth);
+  };
+  spin.onpointercancel=()=>{if(touch)setAngle(touch.start);touch=null};
+  spin.onlostpointercapture=()=>{touch=null};
+  spin.ondblclick=reset;
+  spin.onkeydown=e=>{
+    if(!['Home','ArrowLeft','ArrowRight','Escape'].includes(e.key))return;
+    stop();e.preventDefault();
+    setAngle(e.key==='ArrowLeft'?angle-1:e.key==='ArrowRight'?angle+1:0);
+  };
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
+  new IntersectionObserver(([entry])=>{if(!entry.isIntersecting)stop()}).observe(spin);
+
+  const labels=['Home','Courses','Enquiry','Location'];
+  const layouts={
+    1366:{top:80,section:[0,743,1518,2088],model:[635,76,666,616],links:[502,596,692,792],phone:[1096,17,174,46],place:[252,127,195,46],explore:[96,529,198,54],ask:[309,529,221,54],cards:[125,524,923].map(x=>[x,1360,318,51]),form:[378,1737,610,285],up:[1159,2298,119,48],map:[492,2231,172,50],call:[962,2176,178,42]},
+    940:{top:69,section:[0,653,1384,1903],model:[436,93,483,488],links:[302,390,480,572],phone:[726,12,168,45],place:[184,105,176,46],explore:[47,431,160,48],ask:[218,431,185,48],cards:[64,350,636].map(x=>[x,1246,240,51]),form:[165,1560,610,282],up:[781,2102,118,52],map:[319,2045,157,56],call:[645,1986,180,49]},
+    390:{top:65,section:[0,956,2522,3115],model:[0,453,390,768],links:[],phone:[167,10,150,46],place:[179,92,190,46],explore:[19,395,163,50],ask:[189,395,182,50],cards:[1525,1951,2399].map(y=>[41,y,307,50]),form:[15,2698,360,350],up:[17,3622,124,53],map:[17,3356,167,51],call:[17,3451,180,55]}
+  };
+  let activeWidth=0, config, menu;
+  function position(el,box){
+    ['left','top','width','height'].forEach((key,i)=>{if(box[i]!=null)el.style[key]='calc(var(--px) * '+box[i]+')'});
+  }
+  function toggleMenu(open){
+    drawer.hidden=!open;
+    if(menu)menu.setAttribute('aria-expanded',String(open));
+  }
+  function preview(){
+    get('notice').textContent='Design preview only. Calls, forms and external links are inactive.';
+    clearTimeout(messageTimer);
+    messageTimer=setTimeout(()=>get('notice').textContent='',3100);
+  }
+  function jump(i){
+    toggleMenu(false);
+    window.scrollTo({top:sheet.offsetTop+Math.max(0,config.section[i]-config.top)*sheet.clientWidth/activeWidth});
+  }
+  function button(root,box,title,action){
+    const el=document.createElement('button');
+    el.type='button';el.setAttribute('aria-label',title);el.onclick=action;
+    if(box){el.className='target';position(el,box)}
+    else el.textContent=title;
+    root.append(el);return el;
+  }
+  function highlight(){
+    let index=0;
+    const at=(scrollY+innerHeight*.25)*activeWidth/sheet.clientWidth;
+    config.section.forEach((top,i)=>{if(at>=top)index=i});
+    if(scrollY+innerHeight>=document.documentElement.scrollHeight-2)index=3;
+    strip.querySelectorAll('[data-jump]').forEach(el=>{
+      if(Number(el.dataset.jump)===index)el.setAttribute('aria-current','location');
+      else el.removeAttribute('aria-current');
+    });
+  }
+  function arrange(){
+    const w=Number(getComputedStyle(sheet).getPropertyValue('--w'));
+    if(w===activeWidth)return;
+    sheet.querySelectorAll('button.target').forEach(n=>n.remove());
+    drawer.replaceChildren();menu=null;toggleMenu(false);
+    config=layouts[w];activeWidth=w;
+    const c=config;
+    position(spin,c.model.slice(0,3));position(tools,[c.model[0]+c.model[2]/2,c.model[3]]);
+    button(strip,w===390?[15,7,108,51]:[w===1366?93:42,6,131,c.top-12],'Back to home',()=>jump(0));
+    if(w===390){
+      menu=button(strip,[321,6,59,53],'Preview menu',()=>toggleMenu(drawer.hidden));
+      menu.setAttribute('aria-expanded','false');
+      labels.forEach((title,i)=>button(drawer,null,title,()=>jump(i)));
+    }else c.links.forEach((x,i)=>button(strip,[x-40,6,80,c.top-12],labels[i],()=>jump(i)).dataset.jump=i);
+    button(strip,c.phone,'Telephone preview',preview);
+    button(sheet,c.place,'View location',()=>jump(3));
+    button(sheet,c.explore,'Explore courses',()=>jump(1));
+    button(sheet,c.ask,'View enquiry',()=>jump(2));
+    c.cards.forEach((b,i)=>button(sheet,b,'Preview enquiry for '+['OS-CIT','OS-CIT A','OS-CIT A+'][i],()=>jump(2)));
+    button(sheet,c.form,'Enquiry form is shown for illustration only',preview);
+    button(sheet,c.map,'Map preview',preview);
+    button(sheet,c.call,'WhatsApp preview',preview);
+    button(sheet,c.up,'Back to top',()=>jump(0));
+    highlight();
+  }
+  window.addEventListener('resize',arrange);
+  window.addEventListener('scroll',highlight,{passive:true});
+  document.addEventListener('click',e=>{if(menu && !menu.contains(e.target))toggleMenu(false)});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')toggleMenu(false)});
+  arrange();
+})();
+</script>
+</body>
+</html>
